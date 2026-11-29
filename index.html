@@ -245,8 +245,9 @@ function plaatsUitTitel(titel) {
 }
 var getoondeVideo = null, plaatsTimer = null;
 function toonPlaats() {
-  var id = speler.getVideoData ? speler.getVideoData().video_id : null;
-  if (!id || id === getoondeVideo) return;
+  if (!speler || !speler.getVideoData || !huidige) return;
+  var vd = speler.getVideoData(), id = vd && vd.video_id;
+  if (!id || !vd.title || id === getoondeVideo || speler.getPlayerState() !== 1) return;
   getoondeVideo = id;
   var p = plaatsUitTitel(speler.getVideoData().title);
   document.getElementById("titel").innerHTML = huidige.icoon + " " + (p || huidige.naam);
@@ -271,6 +272,7 @@ function reclameModus(aan) {
 }
 function controleerReclame() {
   if (!speler || !speler.getPlayerState) return;
+  if (!reclameActief) toonPlaats();
   var st = speler.getPlayerState(), t = speler.getCurrentTime ? speler.getCurrentTime() : 0;
   if (st === 1 && Math.abs(t - vorigeTijd) < 0.05) stilTeller++;
   else if (st === 1) stilTeller = 0;
