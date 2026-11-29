@@ -52,6 +52,8 @@
     background:#fff; color:#000; }
   .knop:active { opacity:.7; }
   #titel.verborgen { opacity:0; }
+  #plaats { position:absolute; top:130px; left:0; right:0; z-index:11; text-align:center; display:none; pointer-events:none; }
+  #plaats { font-size:46px; font-weight:700; text-shadow:0 2px 12px rgba(0,0,0,.9); }
   #reclame { position:absolute; top:40%; left:0; right:0; z-index:12; padding:18px 20px; display:none;
     background:rgba(0,0,0,.75); font-size:28px; font-weight:600; text-align:center; }
   #reclame b { color:#ffd84a; }
@@ -72,6 +74,7 @@
   <div class="schild" id="schild-boven"></div>
   <div class="schild" id="schild-links"></div>
   <div class="schild" id="schild-onder"></div>
+  <div id="plaats"></div>
   <div id="reclame">Even reclame… Tik rechtsonder op <b>Overslaan&nbsp;▶</b> zodra die knop verschijnt.</div>
   <div id="balk">
     <div class="knop" id="knop-terug">◀ Terug</div>
@@ -158,7 +161,7 @@ window.onYouTubeIframeAPIReady = function () {
     events: {
       onReady: function () { spelerKlaar = true; },
       onStateChange: function (e) {
-        if (e.data === YT.PlayerState.PLAYING) document.getElementById("laden").style.display = "none";
+        if (e.data === YT.PlayerState.PLAYING) { document.getElementById("laden").style.display = "none"; toonPlaats(); }
         if (e.data === YT.PlayerState.ENDED) volgende();           // automatisch verder
       },
       onError: function () { setTimeout(volgende, 1500); }           // video niet insluitbaar → overslaan
@@ -178,6 +181,73 @@ function volgende() {
   if (lijst[positie] && lijst[positie].playlist) { try { speler.nextVideo(); return; } catch (e) {} }
   positie = (positie + 1) % lijst.length;
   speel(lijst[positie]);
+}
+
+/* --- plaatsnaam uit de videotitel halen --- */
+var STEDEN = {
+  "bruges":"Brugge","brugge":"Brugge","ghent":"Gent","gent":"Gent","antwerp":"Antwerpen","antwerpen":"Antwerpen",
+  "brussels":"Brussel","leuven":"Leuven","louvain":"Leuven","mechelen":"Mechelen","ostend":"Oostende","oostende":"Oostende",
+  "dinant":"Dinant","namur":"Namen","liege":"Luik","liège":"Luik","ypres":"Ieper","blankenberge":"Blankenberge",
+  "amsterdam":"Amsterdam","rotterdam":"Rotterdam","utrecht":"Utrecht","the hague":"Den Haag","delft":"Delft",
+  "haarlem":"Haarlem","maastricht":"Maastricht","giethoorn":"Giethoorn","leiden":"Leiden","groningen":"Groningen",
+  "paris":"Parijs","nice":"Nice","lyon":"Lyon","marseille":"Marseille","strasbourg":"Straatsburg","colmar":"Colmar",
+  "antibes":"Antibes","cannes":"Cannes","bordeaux":"Bordeaux","menton":"Menton","annecy":"Annecy","avignon":"Avignon",
+  "riquewihr":"Riquewihr","montmartre":"Parijs – Montmartre","saint-paul-de-vence":"Saint-Paul-de-Vence","lille":"Rijsel",
+  "berlin":"Berlijn","munich":"München","münchen":"München","hamburg":"Hamburg","cologne":"Keulen","köln":"Keulen",
+  "frankfurt":"Frankfurt","heidelberg":"Heidelberg","rothenburg":"Rothenburg","freiburg":"Freiburg","stuttgart":"Stuttgart",
+  "dresden":"Dresden","nuremberg":"Neurenberg","düsseldorf":"Düsseldorf","dusseldorf":"Düsseldorf","aachen":"Aken","trier":"Trier",
+  "rome":"Rome","florence":"Florence","venice":"Venetië","milan":"Milaan","naples":"Napels","amalfi":"Amalfi",
+  "positano":"Positano","sorrento":"Sorrento","capri":"Capri","palermo":"Palermo","bologna":"Bologna","verona":"Verona",
+  "lake garda":"Gardameer","lake como":"Comomeer","bari":"Bari","otranto":"Otranto","assisi":"Assisi","perugia":"Perugia",
+  "siena":"Siena","pisa":"Pisa","genoa":"Genua","cinque terre":"Cinque Terre","orvieto":"Orvieto","sirmione":"Sirmione",
+  "trieste":"Triëst","lecce":"Lecce","matera":"Matera","taormina":"Taormina","bergamo":"Bergamo","turin":"Turijn",
+  "viterbo":"Viterbo","spello":"Spello","portofino":"Portofino","santa margherita ligure":"Santa Margherita Ligure",
+  "limone sul garda":"Limone sul Garda","bardolino":"Bardolino","catania":"Catania","lucca":"Lucca","como":"Como",
+  "madrid":"Madrid","barcelona":"Barcelona","seville":"Sevilla","sevilla":"Sevilla","valencia":"Valencia","malaga":"Málaga",
+  "granada":"Granada","toledo":"Toledo","bilbao":"Bilbao","san sebastian":"San Sebastián","cordoba":"Córdoba",
+  "mallorca":"Mallorca","palma":"Palma de Mallorca","ibiza":"Ibiza","tenerife":"Tenerife","salamanca":"Salamanca",
+  "lisbon":"Lissabon","porto":"Porto","sintra":"Sintra","madeira":"Madeira","funchal":"Funchal",
+  "athens":"Athene","santorini":"Santorini","mykonos":"Mykonos","crete":"Kreta","rhodes":"Rhodos","corfu":"Korfoe",
+  "thessaloniki":"Thessaloniki","naxos":"Naxos","nafplio":"Nafplio","oia":"Santorini – Oia","chania":"Chania",
+  "vienna":"Wenen","salzburg":"Salzburg","hallstatt":"Hallstatt","innsbruck":"Innsbruck","graz":"Graz",
+  "zurich":"Zürich","zürich":"Zürich","geneva":"Genève","lucerne":"Luzern","bern":"Bern","basel":"Bazel",
+  "interlaken":"Interlaken","zermatt":"Zermatt","lugano":"Lugano",
+  "london":"Londen","oxford":"Oxford","cambridge":"Cambridge","bath":"Bath","york":"York","edinburgh":"Edinburgh",
+  "liverpool":"Liverpool","manchester":"Manchester","brighton":"Brighton","cotswolds":"Cotswolds",
+  "dublin":"Dublin","galway":"Galway","prague":"Praag","budapest":"Boedapest","dubrovnik":"Dubrovnik","split":"Split",
+  "zagreb":"Zagreb","oslo":"Oslo","bergen":"Bergen","tromso":"Tromsø","tromsø":"Tromsø","copenhagen":"Kopenhagen",
+  "tokyo":"Tokio","kyoto":"Kyoto","osaka":"Osaka","nara":"Nara","yokohama":"Yokohama","kamakura":"Kamakura",
+  "nagoya":"Nagoya","hiroshima":"Hiroshima","sapporo":"Sapporo","fukuoka":"Fukuoka",
+  "shibuya":"Tokio – Shibuya","shinjuku":"Tokio – Shinjuku","asakusa":"Tokio – Asakusa","ginza":"Tokio – Ginza",
+  "mayfair":"Londen – Mayfair","soho":"Londen – Soho","chelsea":"Londen – Chelsea","kensington":"Londen – Kensington",
+  "notting hill":"Londen – Notting Hill","covent garden":"Londen – Covent Garden","westminster":"Londen – Westminster",
+  "camden":"Londen – Camden","greenwich":"Londen – Greenwich","marylebone":"Londen – Marylebone","belgravia":"Londen – Belgravia"
+};
+var STEDEN_SLEUTELS = (function () { var k = []; for (var s in STEDEN) k.push(s); k.sort(function (a, b) { return b.length - a.length; }); return k; })();
+function plaatsUitTitel(titel) {
+  var t = " " + String(titel || "").toLowerCase().replace(/[|–—•:,()\[\]【】!?]/g, " ") + " ";
+  for (var i = 0; i < STEDEN_SLEUTELS.length; i++) {
+    if (t.indexOf(" " + STEDEN_SLEUTELS[i] + " ") !== -1) return STEDEN[STEDEN_SLEUTELS[i]];
+  }
+  // geen bekende stad: eerste stuk van de titel, opgekuist
+  var s = String(titel || "").replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, "|").replace(/[☀-➿️]/g, "|")
+    .replace(/[\(\[【].*?[\)\]】]/g, " ").split(/[|–—•:]| - /)[0];
+  s = s.replace(/\b(4k|8k|hdr|uhd|ultra hd|60 ?fps|walking tours?|walk(ing)?( in)?|tour|night|evening|morning|city|virtual|immersive|relaxing|silent|no talking|20\d\d)\b/gi, " ")
+    .replace(/\s+/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "");
+  if (s === s.toUpperCase()) s = s.toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
+  return s.length > 1 && s.length < 40 ? s : "";
+}
+var getoondeVideo = null, plaatsTimer = null;
+function toonPlaats() {
+  var id = speler.getVideoData ? speler.getVideoData().video_id : null;
+  if (!id || id === getoondeVideo) return;
+  getoondeVideo = id;
+  var p = plaatsUitTitel(speler.getVideoData().title);
+  document.getElementById("titel").innerHTML = huidige.icoon + " " + (p || huidige.naam);
+  var el = document.getElementById("plaats");
+  if (!p) { el.style.display = "none"; return; }
+  el.innerHTML = "📍 " + p; el.style.display = "block";
+  clearTimeout(plaatsTimer); plaatsTimer = setTimeout(function () { el.style.display = "none"; }, 10000);
 }
 
 /* --- reclame-detectie ---
@@ -217,6 +287,7 @@ function start(b) {
   startReclameWacht();
 }
 function terug() {
+  getoondeVideo = null; document.getElementById("plaats").style.display = "none";
   stopReclameWacht();
   try { speler.stopVideo(); } catch (e) {}
   document.getElementById("speler-scherm").style.display = "none";
