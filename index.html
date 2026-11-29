@@ -249,6 +249,8 @@ function toonPlaats() {
   var vd = speler.getVideoData(), id = vd && vd.video_id;
   if (!id || !vd.title || id === getoondeVideo || speler.getPlayerState() !== 1) return;
   getoondeVideo = id;
+  // na een reclame vergeet YouTube soms het startpunt: dan alsnog naar 3 minuten springen
+  if (speler.getCurrentTime() < 60 && speler.getDuration() > START_NA + 600) speler.seekTo(START_NA, true);
   var p = plaatsUitTitel(speler.getVideoData().title);
   document.getElementById("titel").innerHTML = huidige.icoon + " " + (p || huidige.naam);
   var el = document.getElementById("plaats");
