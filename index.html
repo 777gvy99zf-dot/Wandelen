@@ -109,6 +109,7 @@ var BESTEMMINGEN = [
   { verborgen: true, naam: "Ierland", icoon: "🇮🇪", videos: ["bb1EtaKLeCg"] }
 ];
 var BALK_VERBERGEN_NA = 6;   // seconden voor knoppen verdwijnen
+var START_NA = 180;          // elke video start na 3 minuten: zo valt het voorproefje ("Later in this video...") weg
 /* ===================================================================== */
 
 var speler = null, spelerKlaar = false, huidige = null, lijst = [], positie = 0, verbergTimer = null;
@@ -168,7 +169,7 @@ window.onYouTubeIframeAPIReady = function () {
 function speel(item) {
   document.getElementById("laden").style.display = "block";
   if (item.playlist) speler.loadPlaylist({ listType: "playlist", list: item.playlist, index: 0 });
-  else speler.loadVideoById(item.video);
+  else speler.loadVideoById({ videoId: item.video, startSeconds: START_NA });
   // playlist: willekeurige volgorde + herhalen
   if (item.playlist) setTimeout(function () { try { speler.setShuffle(true); speler.setLoop(true); speler.playVideoAt(0); } catch (e) {} }, 1500);
 }
