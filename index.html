@@ -35,23 +35,24 @@
   #speler-scherm { position:absolute; top:0; left:0; right:0; bottom:0; background:#000; display:none; }
   #speler { position:absolute; top:0; left:0; width:100%; height:100%; }
   /* Doorzichtige laag: voorkomt dat papa per ongeluk in YouTube zelf belandt */
-  #schild { position:absolute; top:0; left:0; right:0; bottom:0; z-index:5; }
-  #balk { position:absolute; left:0; right:0; bottom:0; z-index:10; padding:20px;
+  /* Beschermlaag in 3 stukken: rechtsonder blijft een gat vrij voor YouTube's knop "Overslaan" */
+  .schild { position:absolute; z-index:5; }
+  #schild-boven { top:0; left:0; right:0; bottom:30%; }
+  #schild-links { bottom:0; left:0; width:68%; height:30%; }
+  #schild-onder { bottom:0; right:0; width:32%; height:5%; }
+  #balk { position:absolute; left:0; right:0; top:0; z-index:10; padding:18px 20px;
     display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between;
-    background:-webkit-linear-gradient(top, rgba(0,0,0,0), rgba(0,0,0,.8));
-    background:linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.8));
+    -webkit-align-items:center; align-items:center;
+    background:-webkit-linear-gradient(bottom, rgba(0,0,0,0), rgba(0,0,0,.75));
+    background:linear-gradient(to top, rgba(0,0,0,0), rgba(0,0,0,.75));
     -webkit-transition:opacity .6s; transition:opacity .6s; }
+  #balk #titel { position:static; padding:0; background:none; font-size:30px; }
   #balk.verborgen { opacity:0; pointer-events:none; }
   .knop { font-size:32px; font-weight:700; padding:22px 38px; border-radius:18px;
     background:#fff; color:#000; }
   .knop:active { opacity:.7; }
-  #titel { position:absolute; top:0; left:0; right:0; z-index:10; padding:22px; font-size:30px;
-    font-weight:600; text-align:center;
-    background:-webkit-linear-gradient(bottom, rgba(0,0,0,0), rgba(0,0,0,.7));
-    background:linear-gradient(to top, rgba(0,0,0,0), rgba(0,0,0,.7));
-    -webkit-transition:opacity .6s; transition:opacity .6s; }
   #titel.verborgen { opacity:0; }
-  #reclame { position:absolute; top:0; left:0; right:0; z-index:12; padding:18px 20px; display:none;
+  #reclame { position:absolute; top:40%; left:0; right:0; z-index:12; padding:18px 20px; display:none;
     background:rgba(0,0,0,.75); font-size:28px; font-weight:600; text-align:center; }
   #reclame b { color:#ffd84a; }
   #laden { position:absolute; top:50%; left:0; right:0; text-align:center; font-size:30px;
@@ -68,11 +69,13 @@
 <div id="speler-scherm">
   <div id="laden">Even geduld…</div>
   <div id="speler"></div>
-  <div id="schild"></div>
-  <div id="titel"></div>
+  <div class="schild" id="schild-boven"></div>
+  <div class="schild" id="schild-links"></div>
+  <div class="schild" id="schild-onder"></div>
   <div id="reclame">Even reclame… Tik rechtsonder op <b>Overslaan&nbsp;▶</b> zodra die knop verschijnt.</div>
   <div id="balk">
     <div class="knop" id="knop-terug">◀ Terug</div>
+    <div id="titel"></div>
     <div class="knop" id="knop-andere">Andere wandeling ▶</div>
   </div>
 </div>
@@ -191,10 +194,10 @@ function volgende() {
 var reclameActief = false, stilTeller = 0, vorigeTijd = -1, reclameTimer = null;
 function reclameModus(aan) {
   reclameActief = aan;
-  document.getElementById("schild").style.display = aan ? "none" : "block";
+  var s = document.querySelectorAll(".schild");
+  for (var i = 0; i < s.length; i++) s[i].style.display = aan ? "none" : "block";
   document.getElementById("reclame").style.display = aan ? "block" : "none";
   document.getElementById("balk").style.display = aan ? "none" : "";
-  document.getElementById("titel").style.display = aan ? "none" : "";
   if (!aan) toonBalk();
 }
 function controleerReclame() {
@@ -240,7 +243,8 @@ function alertZacht(t) {
   h.innerHTML = t; setTimeout(function () { h.innerHTML = oud; }, 3000);
 }
 
-document.getElementById("schild").addEventListener("click", toonBalk);
+var schilden = document.querySelectorAll(".schild");
+for (var si = 0; si < schilden.length; si++) schilden[si].addEventListener("click", toonBalk);
 document.getElementById("knop-terug").addEventListener("click", terug);
 document.getElementById("knop-andere").addEventListener("click", function () { volgende(); toonBalk(); });
 </script>
