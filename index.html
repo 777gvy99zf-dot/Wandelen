@@ -274,10 +274,13 @@ function controleerReclame() {
   if (!speler || !speler.getPlayerState) return;
   if (!reclameActief) toonPlaats();
   var st = speler.getPlayerState(), t = speler.getCurrentTime ? speler.getCurrentTime() : 0;
-  if (st === 1 && Math.abs(t - vorigeTijd) < 0.05) stilTeller++;
+  // Reclame herkennen: (a) speler zegt "nog niet gestart" (-1) maar de tijd loopt (= de advertentie),
+  // of (b) speler zegt "speelt" (1) maar de tijd van de wandeling staat stil.
+  if (st === -1 && t > 0.3 && Math.abs(t - vorigeTijd) > 0.3) stilTeller++;
+  else if (st === 1 && Math.abs(t - vorigeTijd) < 0.05) stilTeller++;
   else if (st === 1) stilTeller = 0;
   vorigeTijd = t;
-  if (!reclameActief && stilTeller >= 3) reclameModus(true);
+  if (!reclameActief && stilTeller >= 2) reclameModus(true);
   else if (reclameActief && stilTeller === 0) reclameModus(false);
 }
 function startReclameWacht() { stopReclameWacht(); stilTeller = 0; vorigeTijd = -1; reclameTimer = setInterval(controleerReclame, 1000); }
