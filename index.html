@@ -51,6 +51,9 @@
     background:linear-gradient(to top, rgba(0,0,0,0), rgba(0,0,0,.7));
     -webkit-transition:opacity .6s; transition:opacity .6s; }
   #titel.verborgen { opacity:0; }
+  #reclame { position:absolute; top:0; left:0; right:0; z-index:12; padding:18px 20px; display:none;
+    background:rgba(0,0,0,.75); font-size:28px; font-weight:600; text-align:center; }
+  #reclame b { color:#ffd84a; }
   #laden { position:absolute; top:50%; left:0; right:0; text-align:center; font-size:30px;
     margin-top:-20px; z-index:1; color:#aaa; }
 </style>
@@ -67,6 +70,7 @@
   <div id="speler"></div>
   <div id="schild"></div>
   <div id="titel"></div>
+  <div id="reclame">Even reclame… Tik rechtsonder op <b>Overslaan&nbsp;▶</b> zodra die knop verschijnt.</div>
   <div id="balk">
     <div class="knop" id="knop-terug">◀ Terug</div>
     <div class="knop" id="knop-andere">Andere wandeling ▶</div>
@@ -180,6 +184,31 @@ function volgende() {
   speel(lijst[positie]);
 }
 
+/* --- reclame-detectie ---
+   YouTube meldt reclame niet aan de pagina. Wel staat de tijd van de wandeling stil
+   terwijl de speler "speelt". Dan halen we de beschermlaag en de knoppen weg, zodat
+   de YouTube-knop "Overslaan" aantikbaar wordt. Loopt de wandeling weer, dan komt alles terug. */
+var reclameActief = false, stilTeller = 0, vorigeTijd = -1, reclameTimer = null;
+function reclameModus(aan) {
+  reclameActief = aan;
+  document.getElementById("schild").style.display = aan ? "none" : "block";
+  document.getElementById("reclame").style.display = aan ? "block" : "none";
+  document.getElementById("balk").style.display = aan ? "none" : "";
+  document.getElementById("titel").style.display = aan ? "none" : "";
+  if (!aan) toonBalk();
+}
+function controleerReclame() {
+  if (!speler || !speler.getPlayerState) return;
+  var st = speler.getPlayerState(), t = speler.getCurrentTime ? speler.getCurrentTime() : 0;
+  if (st === 1 && Math.abs(t - vorigeTijd) < 0.05) stilTeller++;
+  else if (st === 1) stilTeller = 0;
+  vorigeTijd = t;
+  if (!reclameActief && stilTeller >= 3) reclameModus(true);
+  else if (reclameActief && stilTeller === 0) reclameModus(false);
+}
+function startReclameWacht() { stopReclameWacht(); stilTeller = 0; vorigeTijd = -1; reclameTimer = setInterval(controleerReclame, 1000); }
+function stopReclameWacht() { clearInterval(reclameTimer); if (reclameActief) reclameModus(false); }
+
 function start(b) {
   lijst = bouwLijst(b); positie = 0; huidige = b;
   if (!lijst.length) { alertZacht("Voor " + b.naam + " zijn nog geen video's ingesteld."); return; }
@@ -189,8 +218,10 @@ function start(b) {
   document.getElementById("titel").innerHTML = b.icoon + " " + b.naam;
   speel(lijst[0]);
   toonBalk();
+  startReclameWacht();
 }
 function terug() {
+  stopReclameWacht();
   try { speler.stopVideo(); } catch (e) {}
   document.getElementById("speler-scherm").style.display = "none";
   document.getElementById("menu").style.display = "block";
